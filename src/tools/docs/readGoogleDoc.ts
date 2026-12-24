@@ -82,7 +82,7 @@ export function register(server: FastMCP) {
               `Tab "${args.tabId}" does not have content (may not be a document tab).`
             );
           }
-          contentSource = { body: targetTab.documentTab.body };
+          contentSource = { body: targetTab.documentTab.body, lists: targetTab.documentTab.lists };
           log.info(`Using content from tab: ${targetTab.tabProperties?.title || 'Untitled'}`);
         } else {
           // Use the document body (backward compatible)
