@@ -1510,6 +1510,39 @@ describe('Docs to Markdown Conversion', () => {
       expect(md).toContain('| --- | --- |');
       expect(md).toContain('| 1 | 2 |');
     });
+
+    it('should keep the text of a cell intact', () => {
+      const paragraph = (...runs: any[]) => ({
+        paragraph: {
+          elements: runs.map(([content, textStyle]) => ({ textRun: { content, textStyle } })),
+        },
+      });
+      const doc = {
+        body: {
+          content: [
+            {
+              table: {
+                tableRows: [
+                  {
+                    tableCells: [
+                      {
+                        content: [paragraph(['Due '], ['next', { bold: true }], [' Friday\n'])],
+                      },
+                      { content: [paragraph(['First line\n']), paragraph(['Second line\n'])] },
+                      { content: [paragraph(['yes | no\n'])] },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      };
+
+      expect(docsJsonToMarkdown(doc)).toBe(
+        '| Due next Friday | First line Second line | yes \\| no |\n| --- | --- | --- |'
+      );
+    });
   });
 
   describe('Section Breaks', () => {

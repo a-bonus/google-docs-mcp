@@ -292,18 +292,15 @@ function convertCodeBlockTable(table: any): string {
 }
 
 function extractCellText(cell: any): string {
-  let text = '';
-  if (!cell.content) return text;
+  const paragraphs: string[] = [];
 
-  for (const element of cell.content) {
-    if (element.paragraph?.elements) {
-      for (const pe of element.paragraph.elements) {
-        if (pe.textRun?.content) {
-          text += pe.textRun.content.replace(/\n/g, ' ').trim();
-        }
-      }
-    }
+  for (const element of cell.content ?? []) {
+    // A paragraph has one text run per style, so the runs carry the spaces between words.
+    const elements: any[] = element.paragraph?.elements ?? [];
+    const text = elements.map((pe) => pe.textRun?.content ?? '').join('');
+    paragraphs.push(text.replace(/\n/g, ' ').trim());
   }
 
-  return text;
+  // A markdown cell is a single line, and an unescaped pipe would start the next cell.
+  return paragraphs.filter(Boolean).join(' ').replace(/\|/g, '\\|');
 }
