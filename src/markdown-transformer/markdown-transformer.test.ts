@@ -1281,6 +1281,44 @@ describe('Docs to Markdown Conversion', () => {
       expect(nestedLine).toBe('  - Nested');
       expect(backLine).toBe('- Back to top');
     });
+
+    describe('Text after a list', () => {
+      const lists = {
+        bullets: {
+          listProperties: {
+            nestingLevels: [{ glyphSymbol: '\u25cf' }, { glyphSymbol: '\u25cb' }],
+          },
+        },
+        numbers: {
+          listProperties: { nestingLevels: [{ glyphType: 'DECIMAL' }] },
+        },
+      };
+      const text = (content: string) => ({
+        paragraph: { elements: [{ textRun: { content: `${content}\n` } }] },
+      });
+      const item = (content: string, listId = 'bullets', nestingLevel = 0) => ({
+        paragraph: { ...text(content).paragraph, bullet: { listId, nestingLevel } },
+      });
+      const convert = (...content: any[]) => docsJsonToMarkdown({ body: { content }, lists });
+
+      it('should separate a paragraph from the bullet list above it', () => {
+        expect(convert(item('One'), item('Two'), text('After'))).toBe('- One\n- Two\n\nAfter');
+      });
+
+      it('should separate a paragraph from the numbered list above it', () => {
+        expect(convert(item('One', 'numbers'), text('After'))).toBe('1. One\n\nAfter');
+      });
+
+      it('should separate a paragraph from the nested item above it', () => {
+        expect(convert(item('One'), item('Child', 'bullets', 1), text('After'))).toBe(
+          '- One\n  - Child\n\nAfter'
+        );
+      });
+
+      it('should not add a second blank line when an empty paragraph follows the list', () => {
+        expect(convert(item('One'), text(''), text('After'))).toBe('- One\n\nAfter');
+      });
+    });
   });
 
   describe('Code Block Tables', () => {

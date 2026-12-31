@@ -26,14 +26,22 @@ export function docsJsonToMarkdown(docData: { body?: any; lists?: any }): string
 
   const lists: Record<string, any> = docData.lists ?? {};
   let markdown = '';
+  let afterListItem = false;
 
   for (const element of body.content as any[]) {
+    let block = '';
     if (element.paragraph) {
-      markdown += convertParagraph(element.paragraph, lists);
+      block = convertParagraph(element.paragraph, lists, afterListItem);
     } else if (element.table) {
-      markdown += convertTable(element.table);
+      block = convertTable(element.table);
     } else if (element.sectionBreak) {
-      markdown += '\n---\n\n';
+      block = '\n---\n\n';
+    }
+
+    if (block) {
+      markdown += block;
+      // Only list items end with text and one newline; other blocks end with a blank line.
+      afterListItem = /\S\n$/.test(block);
     }
   }
 
@@ -42,7 +50,11 @@ export function docsJsonToMarkdown(docData: { body?: any; lists?: any }): string
 
 // --- Paragraph Conversion ---
 
-function convertParagraph(paragraph: any, lists: Record<string, any>): string {
+function convertParagraph(
+  paragraph: any,
+  lists: Record<string, any>,
+  afterListItem: boolean
+): string {
   // 1. Determine paragraph type
   const headingLevel = getHeadingLevel(paragraph);
   const listInfo = getListInfo(paragraph, lists);
@@ -64,7 +76,8 @@ function convertParagraph(paragraph: any, lists: Record<string, any>): string {
   }
 
   if (text.trim()) {
-    return `${text.trim()}\n\n`;
+    // Without a blank line, markdown reads this text as part of the list item above.
+    return `${afterListItem ? '\n' : ''}${text.trim()}\n\n`;
   }
 
   return '\n';
