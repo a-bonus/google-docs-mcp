@@ -150,20 +150,29 @@ function convertTextRun(textRun: any): string {
 
   if (!content) return text;
 
-  let formatted = content;
+  // A marker with a space on its inner side is read as literal text, so apply
+  // markers to the trimmed text and put the edge spaces back around it.
+  let formatted = content.trim();
+  const start = content.indexOf(formatted);
+  const leading = content.slice(0, start);
+  const trailing = content.slice(start + formatted.length);
 
-  // Apply inline formatting (bold + italic combined, or individually)
-  if (style.bold && style.italic) {
-    formatted = `***${formatted}***`;
-  } else if (style.bold) {
-    formatted = `**${formatted}**`;
-  } else if (style.italic) {
-    formatted = `*${formatted}*`;
+  if (formatted) {
+    // Apply inline formatting (bold + italic combined, or individually)
+    if (style.bold && style.italic) {
+      formatted = `***${formatted}***`;
+    } else if (style.bold) {
+      formatted = `**${formatted}**`;
+    } else if (style.italic) {
+      formatted = `*${formatted}*`;
+    }
+
+    if (style.strikethrough) {
+      formatted = `~~${formatted}~~`;
+    }
   }
 
-  if (style.strikethrough) {
-    formatted = `~~${formatted}~~`;
-  }
+  formatted = leading + formatted + trailing;
 
   if (style.underline && !style.link) {
     formatted = `<u>${formatted}</u>`;

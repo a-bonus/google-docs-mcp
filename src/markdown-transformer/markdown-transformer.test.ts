@@ -1025,6 +1025,56 @@ describe('Docs to Markdown Conversion', () => {
       expect(docsJsonToMarkdown(doc)).toContain('~~struck~~');
     });
 
+    it.each([
+      ['bold', { bold: true }, '**'],
+      ['italic', { italic: true }, '*'],
+      ['bold+italic', { bold: true, italic: true }, '***'],
+      ['strikethrough', { strikethrough: true }, '~~'],
+    ])('should keep edge spaces outside %s markers', (_name, textStyle, marker) => {
+      const doc = {
+        body: {
+          content: [
+            {
+              paragraph: {
+                elements: [
+                  { textRun: { content: 'a' } },
+                  { textRun: { content: ' styled ', textStyle } },
+                  { textRun: { content: 'b' } },
+                  { textRun: { content: ' ', textStyle } },
+                  { textRun: { content: 'c\n' } },
+                ],
+              },
+            },
+          ],
+        },
+      };
+      expect(docsJsonToMarkdown(doc)).toBe(`a ${marker}styled${marker} b c`);
+    });
+
+    it('should keep edge spaces inside links and underlines', () => {
+      const doc = {
+        body: {
+          content: [
+            {
+              paragraph: {
+                elements: [
+                  {
+                    textRun: {
+                      content: 'link ',
+                      textStyle: { bold: true, link: { url: 'https://example.com' } },
+                    },
+                  },
+                  { textRun: { content: 'under ', textStyle: { bold: true, underline: true } } },
+                  { textRun: { content: 'end\n' } },
+                ],
+              },
+            },
+          ],
+        },
+      };
+      expect(docsJsonToMarkdown(doc)).toBe('[**link** ](https://example.com)<u>**under** </u>end');
+    });
+
     it('should convert links', () => {
       const doc = {
         body: {
