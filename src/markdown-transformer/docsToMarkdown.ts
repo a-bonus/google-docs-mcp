@@ -15,8 +15,8 @@ const CODE_FONT_FAMILIES = new Set(['Roboto Mono', 'Courier New', 'Consolas', 'm
  * `{ body, lists }` (e.g. when extracting a specific tab).
  *
  * Handles headings, paragraphs, text formatting (bold, italic, strikethrough,
- * underline, links, code), ordered & unordered lists with nesting, tables,
- * and section breaks.
+ * underline, links, code), smart chips (people, dates, file links), ordered &
+ * unordered lists with nesting, tables, and section breaks.
  */
 export function docsJsonToMarkdown(docData: { body?: any; lists?: any }): string {
   const body = docData.body;
@@ -126,7 +126,23 @@ function getListInfo(paragraph: any, lists: Record<string, any>): ListInfo | nul
   return { ordered, nestingLevel };
 }
 
-// --- Text Run Conversion ---
+// --- Inline Element Conversion ---
+
+/** Returns the unformatted text of a text run or smart chip, or '' for other elements. */
+function getPlainText(element: any): string {
+  const person = element.person?.personProperties;
+  const richLink = element.richLink?.richLinkProperties;
+
+  return (
+    element.textRun?.content ||
+    element.dateElement?.dateElementProperties?.displayText ||
+    person?.name ||
+    person?.email ||
+    richLink?.title ||
+    richLink?.uri ||
+    ''
+  );
+}
 
 function extractFormattedText(elements: any[]): string {
   let result = '';
@@ -134,6 +150,10 @@ function extractFormattedText(elements: any[]): string {
   for (const element of elements) {
     if (element.textRun) {
       result += convertTextRun(element.textRun);
+    } else if (element.richLink?.richLinkProperties?.uri) {
+      result += `[${getPlainText(element)}](${element.richLink.richLinkProperties.uri})`;
+    } else {
+      result += getPlainText(element);
     }
   }
 
@@ -297,9 +317,7 @@ function convertCodeBlockTable(table: any): string {
     for (const element of cell.content) {
       if (element.paragraph?.elements) {
         for (const pe of element.paragraph.elements) {
-          if (pe.textRun?.content) {
-            codeText += pe.textRun.content;
-          }
+          codeText += getPlainText(pe);
         }
       }
     }
@@ -319,7 +337,7 @@ function extractCellText(cell: any): string {
   for (const element of cell.content ?? []) {
     // A paragraph has one text run per style, so the runs carry the spaces between words.
     const elements: any[] = element.paragraph?.elements ?? [];
-    const text = elements.map((pe) => pe.textRun?.content ?? '').join('');
+    const text = elements.map(getPlainText).join('');
     paragraphs.push(text.replace(/\n/g, ' ').trim());
   }
 
