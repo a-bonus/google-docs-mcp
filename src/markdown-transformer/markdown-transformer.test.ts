@@ -1633,6 +1633,60 @@ describe('Docs to Markdown Conversion', () => {
     });
   });
 
+  describe('Smart Chips', () => {
+    const text = (content: string, textStyle?: any) => ({ textRun: { content, textStyle } });
+    const date = { dateElement: { dateElementProperties: { displayText: 'Jan 3, 2027' } } };
+    const person = (personProperties: any) => ({ person: { personProperties } });
+    const ana = person({ name: 'Ana Lima', email: 'ana@example.com' });
+    const uri = 'https://docs.google.com/document/d/example/edit';
+    const link = (title?: string) => ({ richLink: { richLinkProperties: { title, uri } } });
+    const convert = (...elements: any[]) =>
+      docsJsonToMarkdown({ body: { content: [{ paragraph: { elements } }] } });
+    const table = (cell: any, ...elements: any[]) => ({
+      table: {
+        tableRows: [{ tableCells: [{ ...cell, content: [{ paragraph: { elements } }] }] }],
+      },
+    });
+
+    it('should keep people, dates and file links in the text', () => {
+      expect(
+        convert(
+          text('Owner: '),
+          ana,
+          text(', due '),
+          date,
+          text(', see '),
+          link('Plan'),
+          text('\n')
+        )
+      ).toBe(`Owner: Ana Lima, due Jan 3, 2027, see [Plan](${uri})`);
+    });
+
+    it('should keep a paragraph that only has a chip', () => {
+      expect(convert(ana, text('\n'))).toBe('Ana Lima');
+    });
+
+    it('should fall back to the email or the address when there is no name or title', () => {
+      expect(convert(person({ email: 'ana@example.com' }), text('\n'))).toBe('ana@example.com');
+      expect(convert(link(), text('\n'))).toBe(`[${uri}](${uri})`);
+    });
+
+    it('should write chips as plain text in table cells', () => {
+      const elements = [ana, text(' | '), date, text(' '), link('Plan A|B'), text('\n')];
+      expect(docsJsonToMarkdown({ body: { content: [table({}, ...elements)] } })).toBe(
+        '| Ana Lima \\| Jan 3, 2027 Plan A\\|B |\n| --- |'
+      );
+    });
+
+    it('should write chips as plain text in code blocks', () => {
+      const mono = { weightedFontFamily: { fontFamily: 'Roboto Mono' } };
+      const elements = [text('owner = ', mono), ana, text('\n', mono)];
+      expect(docsJsonToMarkdown({ body: { content: [table({}, ...elements)] } })).toBe(
+        '```\nowner = Ana Lima\n```'
+      );
+    });
+  });
+
   describe('Section Breaks', () => {
     it('should convert section breaks to horizontal rules', () => {
       const doc = {
