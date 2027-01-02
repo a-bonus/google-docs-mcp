@@ -117,10 +117,11 @@ export function register(server: FastMCP) {
 
         // 4. Clean the surviving trailing paragraph.
         //    deleteContentRange always leaves one trailing paragraph that cannot
-        //    be deleted. If it has bullet list membership or text formatting from
-        //    the old content, all subsequently inserted text inherits those
-        //    properties, corrupting the new document. We strip both bullets and
-        //    text styles from the survivor before inserting.
+        //    be deleted. If it has bullet list membership, a named style (e.g.
+        //    HEADING_2) or text formatting from the old content, all subsequently
+        //    inserted text inherits those properties, corrupting the new document.
+        //    We strip bullets, named style and text styles from the survivor
+        //    before inserting.
         //    Skipped in suggest mode: the delete is only a pending suggestion,
         //    so the old content is still there and the cleanup (which can't be
         //    a suggestion) would strip its formatting live.
@@ -152,6 +153,13 @@ export function register(server: FastMCP) {
           const cleanupRequests: any[] = [
             { deleteParagraphBullets: { range: survivorRange } },
             {
+              updateParagraphStyle: {
+                range: survivorRange,
+                paragraphStyle: { namedStyleType: 'NORMAL_TEXT' },
+                fields: 'namedStyleType',
+              },
+            },
+            {
               updateTextStyle: {
                 range: survivorRange,
                 textStyle: {
@@ -170,7 +178,7 @@ export function register(server: FastMCP) {
           try {
             await GDocsHelpers.executeBatchUpdate(docs, args.documentId, cleanupRequests);
             log.info(
-              `Cleaned surviving paragraph (bullets + text style) at range ${startIndex}-${survivorEnd}`
+              `Cleaned surviving paragraph (bullets + named style + text style) at range ${startIndex}-${survivorEnd}`
             );
           } catch (e: any) {
             log.info(`Survivor cleanup skipped: ${e.message}`);
