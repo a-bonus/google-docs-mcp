@@ -1,6 +1,6 @@
 {
   "name": "@a-bonus/google-docs-mcp",
-  "version": "2.1.5",
+  "version": "2.1.6",
   "type": "module",
   "engines": {
     "node": ">=22"
